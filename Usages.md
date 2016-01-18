@@ -1,5 +1,4 @@
 #PDO Abstraction
-***
 
 This library can create your databases, tables and columns. It can further keep an eye on your models to see if any column needs to be updated. This constant monitoring is based on annotations.
 
