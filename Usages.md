@@ -1,5 +1,3 @@
-#PDO Abstraction
-
 This library can create your databases, tables and columns. It can further keep an eye on your models to see if any column needs to be updated. This constant monitoring is based on annotations.
 
 ##General uses
@@ -24,7 +22,8 @@ Util.php|Contains utility methods used in operations and may be used by develope
 ````php
     $connection = new Connection('mysql:host=localhost;dbname=test_db', 'db_user', 'db_user_password', array(
         'tablePrefix' => 'ds_', // optional - Indicates the prefix to add to table names
-        'create' => true, // optional - Indicates whether to create the database if it doesn't exist
+        'create' => true, // optional - Indicates whether to create the database if it doesn't exist,
+        'autoUpdate' => true, // optional - Indicates whether to auto update database tables from mapper class annotations
     ));
 ````
 
@@ -34,10 +33,13 @@ Example database table columns
 
 _Table **ds\_user**_
 
-  id  |  first\_name  |  last\_name  |  gender
-------|---------------|--------------|--------
-  1   |  Adam         |  Freeman     |  male
-  2   |  Eve          |  Gerald      |  female
+  id  |  first\_name  |  last\_name  |   full\_name   |  gender
+------|---------------|--------------|----------------|----------
+  1   |  Adam         |  Freeman     |  Adam Freeman  |  male
+  2   |  Eve          |  Gerald      |   Eve Gerald   |  female
+  3   |  Segun        |  Ajayi       |   Segun Ajayi  |  male
+  4   |  Shade        |  Adeyemi     | Shade Adeyemi  |  female
+  5   |  Ezra         |  Obiwale     |  Ezra Obiwale  |  male
 
 
 
@@ -69,13 +71,14 @@ _Table **ds\_user**_
 ````php
     $tblUser->select(); // Returns all rows
 
+    // Select rows where firstname is Segun or Shade
     $criteria = array(
         array('firstName' => 'Segun'),
         array('firstName' => 'Shade'),
     );
     $rows = $tblUser->select($criteria); // Returns object ArrayCollection containing 2 Row objects
-    /* $tblUser->select($criteria, Table::RETURN_DEFAULT) returns an array of row arrays
-     * $tblUser->select($criteria, Table::RETURN_JSON) returns (You got it right) JSON objects */
+    // $tblUser->select($criteria, Table::RETURN_DEFAULT) returns an array of row arrays
+    // $tblUser->select($criteria, Table::RETURN_JSON) returns (You got it right) JSON objects
 ````
 * **Updating entries**
 ````php
@@ -84,7 +87,7 @@ _Table **ds\_user**_
     $row2->firstName = 'Shade';
     $row2->lastName = 'Asegun';
 
-    $tblUser->update(array($row1, $row2), 'firstName'); // updates the rows where the first_name is as given in the rows to update
+    $tblUser->update(array($row1, $row2), 'firstName'); // updates the rows where the `first_name` is as given in the column to update by. Default is `id`
 ````
 * **Deleting entries**
 ````php
@@ -93,21 +96,28 @@ _Table **ds\_user**_
 
 ##Advanced Usage
 
-###Creating Models
+###Creating Model Classes
 ````php
-    class User extends Mapper {
+    class User extends DBScribe\Mapper {
         /** @DBS\Int (primary=true,autoIncrement=true,size=2) **/
         public $id;
         /** @DBS\String (size=20) **/
         public $firstName;
         /** @DBS\String (size=20) **/
         public $lastName;
+        /** @DBS\String (size=41) **/
+        public $fullName;
 
         public function preSave() {
             // do something before saving to database
+            $this->fullName = $this->firstName . ' ' . $this->lastName;
+
+            parent::preSave();
         }
 
         public function postFetch() {
+            parent::postFetch();
+
             // do something after retrieving from database
         }
     }
